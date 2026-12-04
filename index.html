@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b12">
+<title>DJ Luna</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b12;--card:#16161f;--line:#262633;--ink:#f3f1ec;--dim:#9b98a8;--a:#ff7a59;--b:#2fd3c2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 16px);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+header h1{font-size:20px;margin:0;font-weight:700}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
+.ib svg{width:22px;height:22px;fill:currentColor}
+/* orbe del DJ */
+.stage{position:relative;height:min(78vw,340px);display:grid;place-items:center;margin:4px 0 10px}
+.orb{width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2b8 0,var(--a) 30%,#b3325a 60%,transparent 72%),radial-gradient(circle at 70% 70%,var(--b) 0,#156f86 45%,transparent 70%);filter:blur(2px) saturate(1.1);animation:float 9s ease-in-out infinite;transition:transform .3s}
+.orb.talk{animation:float 9s ease-in-out infinite,pulse .5s ease-in-out infinite alternate}
+.stage .art{position:absolute;width:44%;aspect-ratio:1;border-radius:50%;object-fit:cover;box-shadow:0 10px 40px #0009;opacity:0;transition:opacity .6s}
+.stage .art.on{opacity:1}
+@keyframes float{50%{transform:translateY(-8px) rotate(8deg) scale(1.03)}}
+@keyframes pulse{to{transform:scale(1.09)}}
+.say{min-height:3em;text-align:center;color:var(--dim);font-size:15px;margin:0 0 12px}
+.say b{color:var(--ink);font-weight:600}
+.now{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px}
+.now img{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--line);flex:none}
+.now .t{flex:1}
+.now .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .t .s{color:var(--dim);font-size:14px}
+.ctl{display:flex;justify-content:center;align-items:center;gap:18px;margin:14px 0}
+.ctl .big{width:66px;height:66px;background:var(--ink);color:var(--bg)}
+.ctl .big svg{width:30px;height:30px}
+.fav.on{color:var(--a)}
+.ask{display:flex;gap:8px;margin:6px 0 12px}
+.ask input{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--card);padding:0 18px;font-size:16px;outline:none}
+.ask input:focus{border-color:var(--b)}
+.mic.rec{background:var(--a);color:#000}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chips button{flex:none;height:40px;padding:0 16px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.chips button:active{background:var(--line)}
+h2{font-size:15px;color:var(--dim);font-weight:600;margin:20px 0 8px}
+.q{list-style:none;margin:0;padding:0}
+.q li{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px}
+.q li.cur{background:var(--card)}
+.q li img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.q li div{overflow:hidden}.q li div p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.q li div p+p{color:var(--dim);font-size:13px}
+.empty{color:var(--dim);font-size:14px}
+#yt{position:fixed;width:1px;height:1px;left:-10px;bottom:0;opacity:.01;pointer-events:none}
+#yt.show{position:static;width:100%;height:auto;aspect-ratio:16/9;opacity:1;pointer-events:auto;border-radius:14px;overflow:hidden;margin-top:12px}
+/* ajustes */
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);width:min(92vw,480px);padding:20px}
+dialog::backdrop{background:#000a}
+dialog label{display:block;font-size:14px;color:var(--dim);margin:14px 0 6px}
+dialog input,dialog select{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+dialog small{display:block;color:var(--dim);font-size:13px;margin-top:6px}
+dialog small a{color:var(--b)}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.btn{height:44px;padding:0 20px;border-radius:22px;background:var(--line)}
+.btn.p{background:var(--ink);color:var(--bg);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="djName">DJ Luna</h1>
+    <button class="ib" id="setBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.8a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.8c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+  </header>
+
+  <div class="stage"><div class="orb" id="orb"></div><img class="art" id="art" alt=""></div>
+  <p class="say" id="say">Toca una opción o pídeme algo y empiezo la sesión.</p>
+
+  <div class="now">
+    <img id="nowImg" alt="">
+    <div class="t"><div id="nowT">Nada sonando</div><div class="s" id="nowA">—</div></div>
+    <button class="ib fav" id="favBtn" aria-label="Me gusta"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2 0 3.4 1 4.4 2.4h2C14 6 15.4 5 17.4 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg></button>
+  </div>
+
+  <div class="ctl">
+    <button class="ib" id="prevBtn" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zm3.5 7L19 5v14z"/></svg></button>
+    <button class="ib big" id="playBtn" aria-label="Reproducir"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4v16l13-8z"/></svg></button>
+    <button class="ib" id="nextBtn" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l9.5 7L5 19z"/></svg></button>
+  </div>
+
+  <form class="ask" id="askForm">
+    <input id="askIn" placeholder="Pídele algo al DJ…" autocomplete="off" enterkeyhint="send">
+    <button type="button" class="ib mic" id="micBtn" aria-label="Hablar"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg></button>
+  </form>
+  <div class="chips" id="chips"></div>
+
+  <div id="yt"></div>
+
+  <h2>A continuación</h2>
+  <ul class="q" id="queue"><li class="empty">La cola está vacía.</li></ul>
+</div>
+
+<dialog id="dlg">
+  <h3 style="margin:0">Ajustes</h3>
+  <label for="kIn">Clave de YouTube Data API</label>
+  <input id="kIn" placeholder="AIza…" autocomplete="off">
+  <small>Hace falta para buscar por texto o por estilo. Sin clave puedes pegar enlaces de playlists o canciones de YouTube Music. <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Conseguir clave</a></small>
+  <label for="gIn">Clave de Gemini (cerebro con IA)</label>
+  <input id="gIn" placeholder="Opcional" autocomplete="off">
+  <small>Con esta clave el DJ elige las canciones con IA y te cuenta algo de cada una. Gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.</small>
+  <label for="mIn">Modelo de IA</label>
+  <input id="mIn" autocomplete="off">
+  <label for="nIn">Nombre del DJ</label>
+  <input id="nIn" maxlength="20">
+  <label for="vIn">Voz</label>
+  <select id="vIn"></select>
+  <label for="fIn">El DJ habla…</label>
+  <select id="fIn"><option value="1">Antes de cada canción</option><option value="2">Cada 2 canciones</option><option value="3">Cada 3 canciones</option><option value="5">Cada 5 canciones</option><option value="0">Nunca (solo música)</option></select>
+  <label><input type="checkbox" id="vidIn" style="width:auto;height:auto"> Mostrar el vídeo</label>
+  <div class="row"><button class="btn" id="cancel">Cancelar</button><button class="btn p" id="save">Guardar</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('dj_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dj_'+k,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({key:'',gkey:'',model:'gemini-3.8-flash',name:'DJ Luna',voice:'',freq:2,video:false},store.get('cfg',{}));
+let favs=store.get('favs',[]),hist=store.get('hist',[]);
+let queue=[],idx=-1,player=null,ready=false,playing=false,sinceTalk=99,lastSong=null,curId=null,mode='queue',pending=null;
+
+const MOODS=[
+ ['Sorpréndeme','__mix'],['Mis favoritas','__favs'],['Reggaetón de los 2000','reggaeton clasicos 2000s'],
+ ['Algo tranqui','musica chill relajante en español'],['Para entrenar','musica para entrenar gym'],
+ ['Pop español','pop español exitos'],['Éxitos de ahora','exitos 2026'],['Rock en español','rock en español clasicos'],
+ ['Indie','indie español'],['Para concentrarme','lofi para estudiar'],['Fiesta','fiesta latina exitos']];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
+const thumb=id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+const decode=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
+
+function clean(title,channel){
+  let t=decode(title||'').replace(/[\(\[][^\)\]]*(official|oficial|video|vídeo|lyric|letra|audio|visualizer|hd|4k|remaster)[^\)\]]*[\)\]]/gi,'').replace(/\s{2,}/g,' ').trim();
+  let artist=(channel||'').replace(/\s*-\s*Topic$/i,'').replace(/VEVO$/i,'').trim();
+  const m=t.split(/\s[-–—|]\s/);
+  if(m.length>1){artist=m[0].trim();t=m.slice(1).join(' - ').trim()}
+  return {song:t||'esta canción',artist:artist||'artista desconocido'};
+}
+
+/* ---------- voz del DJ ---------- */
+let voices=[];
+function loadVoices(){voices=(speechSynthesis.getVoices()||[]).filter(v=>/^es/i.test(v.lang));
+  $('vIn').innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Voz del sistema</option>';
+  $('vIn').value=cfg.voice||''}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+
+function speak(text,done){
+  $('say').innerHTML=text.replace(/\*(.+?)\*/g,'<b>$1</b>');
+  const plain=text.replace(/\*/g,'');
+  if(!('speechSynthesis' in window)){done&&setTimeout(done,1500);return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(plain);
+  const v=voices.find(v=>v.name===cfg.voice)||voices.find(v=>/es-ES/i.test(v.lang))||voices[0];
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='es-ES';
+  u.rate=1.04;u.pitch=1.02;
+  $('orb').classList.add('talk');
+  let fin=false;const end=()=>{if(fin)return;fin=true;$('orb').classList.remove('talk');done&&done()};
+  u.onend=end;u.onerror=end;setTimeout(end,Math.max(4000,plain.length*95));
+  speechSynthesis.speak(u);
+}
+function greeting(){const h=new Date().getHours();
+  return h<6?'Buenas noches, o buenas madrugadas':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches'}
+
+function duckAndSay(text){
+  if(!player||!ready){speak(text);return}
+  player.setVolume(22);
+  speak(text,()=>{let v=22;const f=setInterval(()=>{v+=8;player.setVolume(Math.min(v,100));if(v>=100)clearInterval(f)},90)});
+}
+
+function introFor(cur){
+  const a=`*${cur.song}*`,b=`*${cur.artist}*`;
+  if(cur.note){
+    const lead=lastSong?pick([`Eso fue *${lastSong.song}*.`,`Venimos de ${lastSong.artist}.`,'Seguimos.','Vamos con otra.','']):'';
+    return `${lead} Ahora ${a}, de ${b}. ${cur.note}`.trim();
+  }
+  if(lastSong){
+    const p=`*${lastSong.song}*`;
+    return pick([`Eso fue ${p}. Ahora te pongo ${a}, de ${b}.`,`Venimos de ${p}, de ${lastSong.artist}. Seguimos con ${b} y ${a}.`,`Muy bien. Sigue sonando la cosa: ${a}, de ${b}.`,`¿Te ha gustado ${p}? Pues atento a esta: ${a}, de ${b}.`]);
+  }
+  return pick([`Arrancamos con ${a}, de ${b}.`,`Para empezar, ${b} con ${a}.`]);
+}
+
+/* ---------- YouTube ---------- */
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1},
+   events:{onReady:()=>{ready=true;if(pending){const p=pending;pending=null;p()}},onStateChange:onState,onError:onErr}});
+};
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+
+function onState(e){
+  const st=e.data;
+  if(st===YT.PlayerState.PLAYING){playing=true;setIcon();
+    const d=player.getVideoData()||{};
+    if(d.video_id&&d.video_id!==curId){curId=d.video_id;newSong(d)}
+  }else if(st===YT.PlayerState.PAUSED){playing=false;setIcon()}
+  else if(st===YT.PlayerState.ENDED){playing=false;setIcon();if(mode==='queue')next()}
+}
+function onErr(e){toast('Esta canción no se puede reproducir aquí. Paso a la siguiente.');setTimeout(()=>mode==='queue'?next():player.nextVideo(),800)}
+
+function newSong(d){
+  let item=mode==='queue'?queue[idx]:null;
+  if(!item||item.id!==d.video_id)item={id:d.video_id,title:d.title,channel:d.author};
+  const cur=item.song?{song:item.song,artist:item.artist,note:item.note}:clean(item.title,item.channel);cur.id=item.id;
+  hist=[cur.artist+' - '+cur.song,...hist.filter(h=>h!==cur.artist+' - '+cur.song)].slice(0,40);store.set('hist',hist);
+  $('nowT').textContent=cur.song;$('nowA').textContent=cur.artist;
+  $('nowImg').src=thumb(cur.id);$('art').src=thumb(cur.id);$('art').classList.add('on');
+  $('favBtn').classList.toggle('on',favs.some(f=>f.id===cur.id));
+  if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:cur.song,artist:cur.artist,album:cfg.name,artwork:[{src:thumb(cur.id),sizes:'480x360',type:'image/jpeg'}]})}
+  sinceTalk++;
+  if(+cfg.freq&&sinceTalk>=+cfg.freq){sinceTalk=0;duckAndSay(introFor(cur))}
+  else $('say').innerHTML=`Suena <b>${esc(cur.song)}</b> · ${esc(cur.artist)}`;
+  lastSong=cur;renderQueue();
+}
+
+function whenReady(fn){ready?fn():(pending=fn)}
+function playQueue(list,label){
+  aiReq='';mode='queue';queue=list;idx=-1;lastSong=null;sinceTalk=99;curId=null;renderQueue();
+  speak(`${greeting()}, soy ${cfg.name}. ${label} Vamos allá.`,()=>whenReady(()=>next()));
+}
+/* las canciones elegidas por la IA se buscan en YouTube justo antes de sonar (ahorra cuota) */
+async function resolve(it){
+  if(!it||it.id||it.failed)return it;
+  it._p=it._p||search(`${it.artist} ${it.song}`,1,true).then(r=>{if(r&&r[0])it.id=r[0].id;else it.failed=true});
+  await it._p;return it;
+}
+let busy=false;
+async function next(){if(mode!=='queue'){player&&player.nextVideo();return}
+  if(busy)return;busy=true;
+  try{
+    while(idx+1<queue.length){idx++;await resolve(queue[idx]);if(queue[idx].id)break}
+    if(!queue[idx]||!queue[idx].id){
+      if(aiReq){busy=false;return aiSession(aiReq,true)}
+      speak('Se acabó la cola. Pídeme otra cosa y seguimos.');return}
+    player.loadVideoById(queue[idx].id);player.setVolume(100);renderQueue();
+    resolve(queue[idx+1]);
+  }finally{busy=false}
+}
+function prev(){if(mode!=='queue'){player&&player.previousVideo();return}
+  let i=idx-1;while(i>=0&&!queue[i].id)i--;if(i>=0){idx=i;player.loadVideoById(queue[idx].id)}}
+
+/* ---------- cerebro con IA (Gemini) ---------- */
+let aiReq='';
+async function gemini(prompt,retry){
+  const call=m=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(cfg.gkey)}`,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:1,responseMimeType:'application/json'}})});
+  let r=await call(cfg.model);
+  if(r.status===404&&!retry){ // modelo antiguo: busca uno "flash" disponible
+    const l=await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cfg.gkey)}`)).json();
+    const m=(l.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')&&/flash/.test(x.name)&&!/image|tts|live|audio/.test(x.name)).map(x=>x.name.replace('models/',''));
+    if(m.length){cfg.model=m.sort().reverse()[0];store.set('cfg',cfg);r=await call(cfg.model)}
+  }
+  const j=await r.json();
+  if(j.error)throw new Error(j.error.message);
+  const t=j.candidates[0].content.parts.map(p=>p.text||'').join('');
+  return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+}
+async function aiSession(req,more){
+  aiReq=req;$('say').textContent=more?'Preparando más música…':'Pensando qué ponerte…';$('orb').classList.add('talk');
+  const now=new Date();
+  const prompt=`Eres ${cfg.name}, una DJ de radio con IA, cercana y con gracia, que habla español de España. Frases cortas y naturales, sin emojis ni asteriscos.
+Hora local: ${now.toLocaleString('es-ES',{weekday:'long',hour:'2-digit',minute:'2-digit'})}.
+Petición del oyente: "${req}".
+Canciones favoritas del oyente: ${favs.slice(0,25).map(f=>f.title).join('; ')||'aún ninguna'}.
+Escuchado hace poco (NO repitas): ${hist.slice(0,30).join('; ')||'nada'}.
+${more?'Es una continuación de la sesión: sigue el mismo rollo pero con canciones nuevas.':''}
+Elige 12 canciones reales y conocidas que existan en YouTube, bien ordenadas como un set de DJ, variando artistas.
+Responde SOLO con JSON: {"intro":"saludo y presentación del set, máximo 2 frases","canciones":[{"artista":"","titulo":"","nota":"1 frase corta: un dato curioso o por qué encaja"}]}`;
+  try{
+    const j=await gemini(prompt);$('orb').classList.remove('talk');
+    const list=(j.canciones||[]).filter(c=>c.artista&&c.titulo).map(c=>({artist:c.artista,song:c.titulo,note:c.nota||''}));
+    if(!list.length)throw new Error('sin canciones');
+    mode='queue';queue=list;idx=-1;sinceTalk=more?0:99;if(!more){lastSong=null;curId=null}
+    renderQueue();resolve(queue[0]);
+    const go=()=>whenReady(()=>next());
+    if(more)go();else speak(j.intro||`${greeting()}, soy ${cfg.name}. Vamos allá.`,go);
+  }catch(e){$('orb').classList.remove('talk');toast('IA: '+e.message+'. Uso el modo normal.');aiReq='';plainRequest(req)}
+}
+
+function playList(listId,label){
+  aiReq='';mode='list';queue=[];idx=-1;lastSong=null;sinceTalk=99;curId=null;renderQueue();
+  speak(`${greeting()}, soy ${cfg.name}. ${label}`,()=>whenReady(()=>{player.loadPlaylist({list:listId,listType:'playlist',index:0});player.setShuffle&&player.setShuffle(false)}));
+}
+
+/* ---------- búsqueda ---------- */
+async function search(q,n=20,quiet){
+  if(!cfg.key){toast('Añade tu clave de YouTube en Ajustes para buscar, o pega un enlace.');if(!quiet)$('setBtn').click();return null}
+  const u=`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&maxResults=${n}&q=${encodeURIComponent(q)}&key=${encodeURIComponent(cfg.key)}`;
+  if(!quiet)$('say').textContent='Buscando…';
+  try{const r=await fetch(u);const j=await r.json();
+    if(j.error){toast('YouTube: '+j.error.message);return null}
+    return (j.items||[]).map(i=>({id:i.id.videoId,title:i.snippet.title,channel:i.snippet.channelTitle}));
+  }catch(e){toast('No se pudo conectar con YouTube.');return null}
+}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function parseLink(t){
+  const list=t.match(/[?&]list=([\w-]+)/),vid=t.match(/(?:v=|youtu\.be\/|\/shorts\/)([\w-]{11})/);
+  if(list)return{list:list[1]};if(vid)return{vid:vid[1]};return null;
+}
+
+async function request(text,label,human){
+  text=text.trim();if(!text)return;
+  const link=parseLink(text);
+  if(link&&link.list)return playList(link.list,'Te pongo esa lista.');
+  if(link&&link.vid){
+    return playList('RD'+link.vid,'Empiezo con esa canción y luego sigo con música parecida.');
+  }
+  if(text==='__favs'){if(!favs.length){toast('Aún no tienes favoritas. Toca el corazón mientras suena algo.');return}
+    return playQueue(shuffle(favs.slice()),'Hoy toca tu selección de favoritas.')}
+  if(cfg.gkey&&cfg.key)return aiSession(text==='__mix'?'Sorpréndeme según mis gustos':(human||text));
+  return plainRequest(text,label);
+}
+async function plainRequest(text,label){
+  if(text==='__mix'||/^Sorpréndeme/.test(text)){
+    if(favs.length){const f=pick(favs);return playList('RD'+f.id,`Empiezo por algo que te gusta, de ${clean(f.title,f.channel).artist}, y luego me dejo llevar.`)}
+    text=pick(MOODS.slice(2))[1];label='Te he preparado una mezcla variada.';
+  }
+  const r=await search(text);if(!r)return;
+  if(!r.length){speak(`No he encontrado nada para ${text}. Prueba con otra cosa.`);return}
+  playQueue(shuffle(r),label||`Me has pedido ${text}. Te he preparado una sesión con eso.`);
+}
+
+/* ---------- interfaz ---------- */
+function renderQueue(){
+  const q=$('queue');
+  if(mode==='list'){q.innerHTML='<li class="empty">Reproduciendo una lista de YouTube. La siguiente canción la decide la lista.</li>';return}
+  const rest=queue.slice(Math.max(idx,0));
+  q.innerHTML=rest.length?rest.slice(0,12).map((it,i)=>{const c=it.song?{song:it.song,artist:it.artist}:clean(it.title,it.channel);
+    return `<li class="${i===0&&idx>=0?'cur':''}" data-i="${Math.max(idx,0)+i}"><img src="${it.id?thumb(encodeURIComponent(it.id)):'icon-192.png'}" alt="" loading="lazy"><div><p>${esc(c.song)}</p><p>${esc(c.artist)}</p></div></li>`}).join(''):'<li class="empty">La cola está vacía.</li>';
+}
+$('queue').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(!li||mode!=='queue')return;idx=+li.dataset.i-1;next()});
+
+function setIcon(){$('playIco').innerHTML=playing?'<path d="M6 4h4v16H6zm8 0h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('playBtn').setAttribute('aria-label',playing?'Pausa':'Reproducir')}
+$('playBtn').onclick=()=>{if(!player||!ready||(!queue.length&&mode==='queue'&&!curId)){request('__mix');return}playing?player.pauseVideo():player.playVideo()};
+$('nextBtn').onclick=()=>{speechSynthesis&&speechSynthesis.cancel();next()};
+$('prevBtn').onclick=prev;
+$('favBtn').onclick=()=>{if(!lastSong)return;const i=favs.findIndex(f=>f.id===lastSong.id);
+  if(i>=0){favs.splice(i,1);toast('Quitada de favoritas')}else{favs.unshift({id:lastSong.id,title:lastSong.artist+' - '+lastSong.song,channel:lastSong.artist});toast('Guardada en favoritas')}
+  store.set('favs',favs);$('favBtn').classList.toggle('on',i<0)};
+if('mediaSession' in navigator){const ms=navigator.mediaSession;
+  ms.setActionHandler('play',()=>player&&player.playVideo());ms.setActionHandler('pause',()=>player&&player.pauseVideo());
+  ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev)}
+
+$('chips').innerHTML=MOODS.map(([l,q],i)=>`<button data-i="${i}">${esc(l)}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const [l,q]=MOODS[+b.dataset.i];request(q,q.startsWith('__')?'':`Sesión de ${l.toLowerCase()}.`,l)});
+$('askForm').addEventListener('submit',e=>{e.preventDefault();const t=$('askIn').value;$('askIn').value='';$('askIn').blur();request(t)});
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('micBtn').style.display='none';
+$('micBtn').onclick=()=>{const r=new SR();r.lang='es-ES';r.interimResults=false;
+  $('micBtn').classList.add('rec');$('say').textContent='Te escucho…';player&&ready&&player.setVolume(15);
+  r.onresult=e=>{const t=e.results[0][0].transcript;$('askIn').value=t;request(t)};
+  r.onend=()=>{$('micBtn').classList.remove('rec');player&&ready&&player.setVolume(100)};
+  r.onerror=()=>toast('No te he entendido. Prueba otra vez o escríbelo.');r.start()};
+
+function applyCfg(){$('djName').textContent=cfg.name;document.title=cfg.name;$('yt').classList.toggle('show',!!cfg.video)}
+$('setBtn').onclick=()=>{$('kIn').value=cfg.key;$('gIn').value=cfg.gkey;$('mIn').value=cfg.model;$('nIn').value=cfg.name;$('fIn').value=String(cfg.freq);$('vidIn').checked=!!cfg.video;loadVoices();$('dlg').showModal()};
+$('cancel').onclick=()=>$('dlg').close();
+$('save').onclick=()=>{cfg.key=$('kIn').value.trim();cfg.gkey=$('gIn').value.trim();cfg.model=$('mIn').value.trim()||'gemini-3.8-flash';cfg.name=$('nIn').value.trim()||'DJ Luna';cfg.voice=$('vIn').value;cfg.freq=+$('fIn').value;cfg.video=$('vidIn').checked;
+  store.set('cfg',cfg);applyCfg();$('dlg').close();speak(`Listo. Ahora me llamo ${cfg.name}.`)};
+applyCfg();
+if(!cfg.key)$('say').textContent='Pega un enlace de YouTube Music, o añade tu clave en Ajustes para pedirme cualquier cosa.';
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
