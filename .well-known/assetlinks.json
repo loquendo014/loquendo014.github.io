@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.loquendo014.djluna",
+    "sha256_cert_fingerprints": ["7A:10:29:B0:B0:D8:1C:B3:BD:01:71:FB:E5:DA:C5:7A:79:76:1D:C6:78:39:3D:CB:05:D6:CC:D7:8C:07:14:1C"]
+  }
+}]
