@@ -132,7 +132,8 @@ dialog small a{color:var(--b)}
 {
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('dj_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dj_'+k,JSON.stringify(v))}catch(e){}}};
-const cfg=Object.assign({key:'',gkey:'',model:'gemini-3.8-flash',name:'DJ Luna',voice:'',freq:2,video:false},store.get('cfg',{}));
+const cfg=Object.assign({key:'',gkey:'',model:'gemini-3.8-flash',ttsModel:'gemini-3.8-flash-tts',voice:'ai:Kore',name:'DJ Luna',voice:'',freq:2,video:false},store.get('cfg',{}));
+if(!cfg.v2){cfg.v2=1;cfg.voice='ai:Kore';store.set('cfg',cfg)}
 let favs=store.get('favs',[]),hist=store.get('hist',[]);
 let queue=[],idx=-1,player=null,ready=false,playing=false,sinceTalk=99,lastSong=null,curId=null,mode='queue',pending=null;
 
@@ -158,32 +159,68 @@ function clean(title,channel){
 
 /* ---------- voz del DJ ---------- */
 let voices=[];
-function loadVoices(){voices=(speechSynthesis.getVoices()||[]).filter(v=>/^es/i.test(v.lang));
-  $('vIn').innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Voz del sistema</option>';
-  $('vIn').value=cfg.voice||''}
-if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+const AIV=[['Kore','Kore (mujer, firme)'],['Leda','Leda (mujer, joven)'],['Aoede','Aoede (mujer, suave)'],['Zephyr','Zephyr (mujer, alegre)'],['Puck','Puck (hombre, animado)'],['Charon','Charon (hombre, grave)'],['Orus','Orus (hombre, firme)'],['Fenrir','Fenrir (hombre, enérgico)']];
+function loadVoices(){voices=('speechSynthesis' in window?speechSynthesis.getVoices()||[]:[]).filter(v=>/^es/i.test(v.lang));
+  $('vIn').innerHTML=`<optgroup label="Voz con IA (natural, necesita clave de Gemini)">${AIV.map(([v,l])=>`<option value="ai:${v}">${l}</option>`).join('')}</optgroup><optgroup label="Voz del móvil">${voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Voz del sistema</option>'}</optgroup>`;
+  $('vIn').value=cfg.voice||'ai:Kore'}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=loadVoices}
+loadVoices();
 
-function speak(text,done){
-  $('say').innerHTML=text.replace(/\*(.+?)\*/g,'<b>$1</b>');
-  const plain=text.replace(/\*/g,'');
-  if(!('speechSynthesis' in window)){done&&setTimeout(done,1500);return}
+/* voz natural con Gemini TTS: devuelve audio PCM 24 kHz */
+let actx=null,src=null;
+function audioCtx(){if(!actx){const A=window.AudioContext||window.webkitAudioContext;actx=new A()}if(actx.state==='suspended')actx.resume();return actx}
+document.addEventListener('pointerdown',()=>{try{audioCtx()}catch(e){}},{once:true});
+const useAI=()=>cfg.gkey&&(cfg.voice||'ai:Kore').startsWith('ai:');
+async function tts(text,retry){
+  const voice=(cfg.voice||'ai:Kore').slice(3);
+  const body=JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}});
+  const call=m=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(cfg.gkey)}`,{method:'POST',headers:{'Content-Type':'application/json'},body});
+  let r=await call(cfg.ttsModel);
+  if((r.status===404||r.status===400)&&!retry){
+    const l=await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cfg.gkey)}`)).json();
+    const m=(l.models||[]).map(x=>x.name.replace('models/','')).filter(n=>/tts/.test(n)&&/flash/.test(n)).sort((a,b)=>(/lite/.test(a)-/lite/.test(b))||b.localeCompare(a));
+    if(m.length&&m[0]!==cfg.ttsModel){cfg.ttsModel=m[0];store.set('cfg',cfg);return tts(text,true)}
+  }
+  const j=await r.json();if(j.error)throw new Error(j.error.message);
+  const part=(j.candidates[0].content.parts||[]).find(p=>p.inlineData);if(!part)throw new Error('sin audio');
+  const rate=+((part.inlineData.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1];
+  const bin=atob(part.inlineData.data),n=bin.length>>1,ctx=audioCtx(),buf=ctx.createBuffer(1,n,rate),ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>32767)v-=65536;ch[i]=v/32768}
+  return buf;
+}
+const plainOf=t=>t.replace(/\*/g,'');
+
+function speak(text,done,pre){
+  $('say').innerHTML=esc(text).replace(/\*(.+?)\*/g,'<b>$1</b>');
+  const plain=plainOf(text);
+  $('orb').classList.add('talk');
+  let fin=false;const end=()=>{if(fin)return;fin=true;$('orb').classList.remove('talk');done&&done()};
+  if(useAI()){
+    try{if(src)src.stop()}catch(e){}
+    (pre||tts(plain)).then(buf=>{const ctx=audioCtx();src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);src.onended=end;src.start();setTimeout(end,buf.duration*1000+1500)})
+      .catch(e=>{console.warn('TTS',e);sysSpeak(plain,end)});
+    return;
+  }
+  sysSpeak(plain,end);
+}
+function sysSpeak(plain,end){
+  if(!('speechSynthesis' in window)){setTimeout(end,1500);return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(plain);
   const v=voices.find(v=>v.name===cfg.voice)||voices.find(v=>/es-ES/i.test(v.lang))||voices[0];
   if(v){u.voice=v;u.lang=v.lang}else u.lang='es-ES';
   u.rate=1.04;u.pitch=1.02;
-  $('orb').classList.add('talk');
-  let fin=false;const end=()=>{if(fin)return;fin=true;$('orb').classList.remove('talk');done&&done()};
   u.onend=end;u.onerror=end;setTimeout(end,Math.max(4000,plain.length*95));
   speechSynthesis.speak(u);
 }
+function stopTalk(){try{speechSynthesis.cancel()}catch(e){}try{if(src)src.stop()}catch(e){}}
 function greeting(){const h=new Date().getHours();
   return h<6?'Buenas noches, o buenas madrugadas':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches'}
 
-function duckAndSay(text){
-  if(!player||!ready){speak(text);return}
+function duckAndSay(text,pre){
+  if(!player||!ready){speak(text,null,pre);return}
   player.setVolume(22);
-  speak(text,()=>{let v=22;const f=setInterval(()=>{v+=8;player.setVolume(Math.min(v,100));if(v>=100)clearInterval(f)},90)});
+  speak(text,()=>{let v=22;const f=setInterval(()=>{v+=8;player.setVolume(Math.min(v,100));if(v>=100)clearInterval(f)},90)},pre);
 }
 
 function introFor(cur){
@@ -226,9 +263,19 @@ function newSong(d){
   $('favBtn').classList.toggle('on',favs.some(f=>f.id===cur.id));
   if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:cur.song,artist:cur.artist,album:cfg.name,artwork:[{src:thumb(cur.id),sizes:'480x360',type:'image/jpeg'}]})}
   sinceTalk++;
-  if(+cfg.freq&&sinceTalk>=+cfg.freq){sinceTalk=0;duckAndSay(introFor(cur))}
+  if(+cfg.freq&&sinceTalk>=+cfg.freq){sinceTalk=0;
+    if(item._say&&item._prevId===(lastSong&&lastSong.id))duckAndSay(item._say,item._audio);else duckAndSay(introFor(cur))}
   else $('say').innerHTML=`Suena <b>${esc(cur.song)}</b> · ${esc(cur.artist)}`;
   lastSong=cur;renderQueue();
+  prepareNext(cur);
+}
+/* prepara con antelación lo que dirá el DJ en la siguiente canción, para que la voz IA no tarde */
+function prepareNext(cur){
+  if(mode!=='queue'||!useAI()||!+cfg.freq||sinceTalk+1<+cfg.freq)return;
+  const nx=queue[idx+1];if(!nx||nx._say)return;
+  const info=nx.song?{song:nx.song,artist:nx.artist,note:nx.note}:clean(nx.title,nx.channel);
+  const keep=lastSong;lastSong=cur;nx._say=introFor(info);lastSong=keep;nx._prevId=cur.id;
+  nx._audio=tts(plainOf(nx._say));nx._audio.catch(()=>{nx._say=null;nx._audio=null});
 }
 
 function whenReady(fn){ready?fn():(pending=fn)}
@@ -351,7 +398,7 @@ $('queue').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');
 
 function setIcon(){$('playIco').innerHTML=playing?'<path d="M6 4h4v16H6zm8 0h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('playBtn').setAttribute('aria-label',playing?'Pausa':'Reproducir')}
 $('playBtn').onclick=()=>{if(!player||!ready||(!queue.length&&mode==='queue'&&!curId)){request('__mix');return}playing?player.pauseVideo():player.playVideo()};
-$('nextBtn').onclick=()=>{speechSynthesis&&speechSynthesis.cancel();next()};
+$('nextBtn').onclick=()=>{stopTalk();next()};
 $('prevBtn').onclick=prev;
 $('favBtn').onclick=()=>{if(!lastSong)return;const i=favs.findIndex(f=>f.id===lastSong.id);
   if(i>=0){favs.splice(i,1);toast('Quitada de favoritas')}else{favs.unshift({id:lastSong.id,title:lastSong.artist+' - '+lastSong.song,channel:lastSong.artist});toast('Guardada en favoritas')}
